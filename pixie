@@ -10,6 +10,9 @@ import sys
 import subprocess
 from pathlib import Path
 
+# Determine the directory where this script resides
+SCRIPT_DIR = Path(__file__).resolve().parent
+
 
 def run_command(cmd, description):
     """Run a command and return success status"""
@@ -31,14 +34,14 @@ def find_app(app_name):
     """Find the app directory and .star file"""
 
     # Check for apps/{name}/{name}.star
-    app_path = Path("apps") / app_name
+    app_path = SCRIPT_DIR / "apps" / app_name
     star_file = app_path / f"{app_name}.star"
 
     if app_path.exists() and star_file.exists():
         return str(app_path), str(star_file)
 
     # Check for apps/tidbyt-{name}/{name}.star
-    tidbyt_app_path = Path("apps") / f"tidbyt-{app_name}"
+    tidbyt_app_path = SCRIPT_DIR / "apps" / f"tidbyt-{app_name}"
     tidbyt_star_file = tidbyt_app_path / f"{app_name}.star"
 
     if tidbyt_app_path.exists() and tidbyt_star_file.exists():
