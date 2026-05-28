@@ -1,0 +1,14 @@
+services:
+  pixie:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - TZ=America/Chicago
+      - PIXIE_APPS_DIR=/apps
+      - PIXIE_CONFIG=/pixie.yml
+    volumes:
+      - ./apps:/apps:ro
+      - ./pixie.yml:/pixie.yml:ro

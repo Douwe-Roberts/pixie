@@ -1,5 +1,6 @@
 apps
 pixie.yml
+.env
 .venv
 __pycache__/
 *.pyc
