@@ -1,0 +1,22 @@
+# Copy to pixie.yml (gitignored) and edit. Mounted read-only into the container.
+# Secrets come from the environment via ${VAR} interpolation (see .env).
+jobs:
+  - app: crossword
+    schedule: "0 * * * *"
+
+  - app: revolution
+    schedule: "* * * * *"
+    args:
+      timezone: America/Chicago
+
+  - app: letterboxd
+    schedule: "0 0,8,16 * * *"
+    args:
+      username: rspeicher
+
+  - app: plex
+    schedule: "0 * * * *"
+    args:
+      plex_url: ${PLEX_URL}
+      plex_token: ${PLEX_TOKEN}
+      mode: recently_added

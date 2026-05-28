@@ -2,56 +2,15 @@
 
 """
 Simple pixlet render-and-push
-Usage: ./pixie <app_name>
+Usage: ./pixie <app_name> [render_args...]
 """
 
-import os
 import sys
-import subprocess
-from pathlib import Path
 
-# Determine the directory where this script resides
-SCRIPT_DIR = Path(__file__).resolve().parent
-
-
-def run_command(cmd, description):
-    """Run a command and return success status"""
-    print(f"{description}...")
-    try:
-        _result = subprocess.run(cmd, shell=True, check=True, capture_output=True, text=True)
-        print(f"✓ {description} completed successfully")
-        return True
-    except subprocess.CalledProcessError as e:
-        print(f"✗ Error: {description} failed")
-        if e.stdout:
-            print(f"stdout: {e.stdout}")
-        if e.stderr:
-            print(f"stderr: {e.stderr}")
-        return False
-
-
-def find_app(app_name):
-    """Find the app directory and .star file"""
-
-    # Check for apps/{name}/{name}.star
-    app_path = SCRIPT_DIR / "apps" / app_name
-    star_file = app_path / f"{app_name}.star"
-
-    if app_path.exists() and star_file.exists():
-        return str(app_path), str(star_file)
-
-    # Check for apps/tidbyt-{name}/{name}.star
-    tidbyt_app_path = SCRIPT_DIR / "apps" / f"tidbyt-{app_name}"
-    tidbyt_star_file = tidbyt_app_path / f"{app_name}.star"
-
-    if tidbyt_app_path.exists() and tidbyt_star_file.exists():
-        return str(tidbyt_app_path), str(tidbyt_star_file)
-
-    return None, None
+import core
 
 
 def main():
-    # Check if app name is provided
     if len(sys.argv) < 2:
         print("Error: Application name is required")
         print(f"Usage: {sys.argv[0]} <app_name> [render_args...]")
@@ -59,59 +18,16 @@ def main():
         sys.exit(1)
 
     app_name = sys.argv[1]
-    # Get additional arguments for pixlet render
-    render_args = sys.argv[2:] if len(sys.argv) > 2 else []
+    render_args = sys.argv[2:]
 
-    # Find the app
-    app_dir, star_file = find_app(app_name)
-    if not app_dir or not star_file:
-        print("Error: App directory not found or missing .star file")
-        print("Expected one of:")
-        print(f"  - apps/{app_name}/{app_name}.star")
-        print(f"  - apps/tidbyt-{app_name}/{app_name}.star")
+    try:
+        ok = core.render_and_push(app_name, render_args)
+    except core.PixieError as e:
+        print(f"Error: {e}")
         sys.exit(1)
 
-    print(f"Found app: {star_file}")
-
-    # Check required environment variables
-    device_id = os.getenv("TIDBYT_DEVICE_ID")
-    if not device_id:
-        print("Error: TIDBYT_DEVICE_ID environment variable is required")
-        sys.exit(1)
-
-    token = os.getenv("TIDBYT_TOKEN")
-    if not token:
-        print("Error: TIDBYT_TOKEN environment variable is required")
-        sys.exit(1)
-
-    # Render the app
-    webp_file = f"{app_dir}/{app_name}.webp"
-    render_cmd = f"pixlet render {star_file}"
-
-    # Add any additional render arguments before the output flags
-    if render_args:
-        render_cmd += " " + " ".join(render_args)
-
-    # Add output flags
-    render_cmd += f" -o {webp_file} -m 1"
-
-    if not run_command(render_cmd, f"Rendering {app_name}"):
-        sys.exit(1)
-
-    # Push to device
-    push_cmd = f"pixlet push {device_id} {webp_file} -t {token} --background --installation-id {app_name}"
-
-    if run_command(push_cmd, f"Pushing to device {device_id}"):
-        # Clean up the generated webp file
-        try:
-            os.remove(webp_file)
-            print(f"✓ Cleaned up temporary file {webp_file}")
-        except OSError as e:
-            print(f"Warning: Could not remove {webp_file}: {e}")
-    else:
-        sys.exit(1)
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
     main()
-
