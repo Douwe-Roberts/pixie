@@ -1,1 +1,6 @@
 apps
+pixie.yml
+.venv
+__pycache__/
+*.pyc
+*.webp
